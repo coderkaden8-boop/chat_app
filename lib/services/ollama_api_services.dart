@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:my_ollama_projects/const/const_api.dart';
+import 'package:my_ollama_projects/model/request_ollama_api.dart';
 
-import '../model/RequestOllamaApi.dart';
-import '../model/ResponseOllamaApi.dart';
+import '../model/response_ollama_api.dart';
 
 class OllamaApiServices {
   final Dio _dio = Dio();
@@ -20,7 +20,7 @@ class OllamaApiServices {
         responseType: ResponseType.stream,
       ),
 
-      data: requestApi.toJson(),
+      data: requestApi.copyWith(tools: ConstApi.systemTools).toJson(),
     );
     final lineByline = response.data.stream
         .cast<List<int>>()

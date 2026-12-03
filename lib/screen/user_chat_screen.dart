@@ -5,8 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:my_ollama_projects/const/const_api.dart';
 import 'package:my_ollama_projects/services/ollama_api_services.dart';
 
-import '../model/RequestOllamaApi.dart';
-import '../model/ResponseOllamaApi.dart';
+import '../model/request_ollama_api.dart';
+import '../model/response_ollama_api.dart';
 
 class UserChatScreen extends StatefulWidget {
   const UserChatScreen({super.key});
@@ -105,7 +105,12 @@ class _UserChatScreenState extends State<UserChatScreen> {
 
                     Message message = _message[index];
 
+                    if (message.content?.isEmpty == true) {
+                      return SizedBox.shrink();
+                    }
+
                     bool isSender = message.role == "user";
+
                     return BubbleSpecialThree(
                       color: isSender ? Colors.blueAccent : Colors.orange,
                       textStyle: isSender
@@ -183,6 +188,25 @@ class _UserChatScreenState extends State<UserChatScreen> {
             }
             answer.content =
                 ((answer.content ?? "") + (chunk.message?.content ?? ""));
+
+            if (chunk.done == true) {
+              scrollToBottom();
+            }
+            List<ToolCalls> toolCall = chunk.message?.toolCalls ?? [];
+            for (var value in toolCall) {
+              String? name = value.function?.name;
+              String? id = value.id;
+
+              if (name == "show_warning_dialog") {
+                Arguments? arguments = value.function?.arguments;
+                String? title = arguments?.title;
+                String? content = arguments?.content;
+
+                if (title != null && content != null) {
+                  showWarningDialog(title, content);
+                }
+              }
+            }
           });
           scrollToBottom();
         });
@@ -198,5 +222,25 @@ class _UserChatScreenState extends State<UserChatScreen> {
         );
       }
     });
+  }
+
+  void showWarningDialog(String title, String content) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(title),
+          content: Text(content),
+          actions: [
+            FilledButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text("OK"),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
